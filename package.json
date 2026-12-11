@@ -1,0 +1,27 @@
+{
+  "name": "fn-gig-radar",
+  "version": "1.0.0",
+  "description": "24/7 Field Nation gig automation — local, zero-token, open-source",
+  "main": "src/server.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node test/e2e.test.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "mcp": "node src/mcp-server.js",
+    "install-stealth": "npm install --no-save rebrowser-playwright && npx rebrowser-playwright install chromium"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "cheerio": "^1.2.0",
+    "express": "^5.3.0",
+    "imapflow": "^2.12.2",
+    "node-html-parser": "^9.0.17",
+    "open": "^11.0.4"
+  }
+}

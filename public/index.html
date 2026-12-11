@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FN Gig Radar</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f8f9fa;--card:#fff;--border:#e0e0e0;--text:#1a1a1a;--muted:#6b7280;--accent:#2563eb;--accent-hover:#1d4ed8;--green:#16a34a;--red:#dc2626;--amber:#d97706;--radius:8px;--shadow:0 1px 3px rgba(0,0,0,.08)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111;--card:#1a1a1a;--border:#333;--text:#e5e5e5;--muted:#9ca3af;--shadow:0 1px 3px rgba(0,0,0,.3)}}
+[data-theme="dark"]{--bg:#111;--card:#1a1a1a;--border:#333;--text:#e5e5e5;--muted:#9ca3af;--shadow:0 1px 3px rgba(0,0,0,.3)}
+body{font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.container{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:22px;font-weight:600;margin-bottom:4px}
+h2{font-size:18px;font-weight:500;margin-bottom:12px}
+h3{font-size:15px;font-weight:500;margin-bottom:8px}
+.subtitle{color:var(--muted);font-size:13px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center}
+.stat-num{font-size:24px;font-weight:500}
+.stat-label{font-size:12px;color:var(--muted);margin-top:2px}
+input,select,textarea{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:6px;font-size:14px;background:var(--card);color:var(--text);margin-bottom:10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+label{display:block;font-size:13px;font-weight:500;margin-bottom:4px;color:var(--muted)}
+button{padding:8px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);transition:all .15s}
+button:hover{background:var(--bg)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn-row{display:flex;gap:8px;margin:12px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500}
+.badge-pass{background:#dcfce7;color:#166534}
+.badge-fail{background:#fee2e2;color:#991b1b}
+.badge-new{background:#dbeafe;color:#1e40af}
+@media(prefers-color-scheme:dark){.badge-pass{background:#14532d;color:#86efac}.badge-fail{background:#450a0a;color:#fca5a5}.badge-new{background:#1e3a5f;color:#93c5fd}}
+.gig-card{border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;background:var(--card)}
+.gig-header{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:8px}
+.gig-title{font-weight:500;font-size:14px}
+.gig-score{font-weight:600;font-size:18px;min-width:44px;text-align:right}
+.gig-details{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;color:var(--muted)}
+.gig-details span{color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot-green{background:var(--green)}.dot-red{background:var(--red)}.dot-amber{background:var(--amber)}.dot-gray{background:var(--muted)}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:10px 18px;cursor:pointer;font-size:14px;font-weight:500;border-bottom:2px solid transparent;color:var(--muted)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover{color:var(--text)}
+.hidden{display:none!important}
+.setup-step{margin-bottom:24px}
+.setup-step h3{margin-bottom:8px}
+.test-result{padding:10px;border-radius:6px;font-size:13px;margin:8px 0}
+.test-ok{background:#dcfce7;color:#166534}
+.test-err{background:#fee2e2;color:#991b1b}
+@media(prefers-color-scheme:dark){.test-ok{background:#14532d;color:#86efac}.test-err{background:#450a0a;color:#fca5a5}}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:40px;color:var(--muted);font-size:14px}
+.link{color:var(--accent);text-decoration:none}
+.link:hover{text-decoration:underline}
+.hint{font-size:12px;color:var(--muted);margin-top:2px;margin-bottom:10px}
+.btn-sm{padding:4px 10px;font-size:12px}
+.offline-banner{background:var(--red);color:#fff;text-align:center;padding:8px 12px;font-size:13px;font-weight:500;border-radius:var(--radius);margin-bottom:12px}
+@media(max-width:640px){.gig-details{grid-template-columns:1fr}.btn-row{flex-wrap:wrap}header{flex-direction:column;align-items:flex-start!important;gap:10px}}
+footer{text-align:center;padding:20px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div id="offline-banner" class="offline-banner hidden">Server offline — restart with <code>npm start</code></div>
+  <header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div>
+      <h1>FN Gig Radar</h1>
+      <div class="subtitle">Field Nation gig automation — local, private, zero-token</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)">
+      <span id="last-scan-label"></span>
+      <div id="poller-indicator" style="display:flex;align-items:center;gap:6px">
+        <span class="dot dot-gray" id="poller-dot"></span>
+        <span id="poller-label">Stopped</span>
+      </div>
+      <button onclick="cycleTheme()" class="btn-sm" id="theme-btn" title="Toggle theme">Theme: Auto</button>
+    </div>
+  </header>
+
+  <!-- ===== SETUP WIZARD ===== -->
+  <div id="setup-panel">
+    <div class="card">
+      <h2>Quick setup</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:20px">Get scanning in under 2 minutes. All credentials stay on your machine.</p>
+
+      <div class="setup-step">
+        <h3>1. Email connection</h3>
+        <label for="email-provider">Email provider</label>
+        <select id="email-provider" onchange="onProviderChange()">
+          <option value="auto">Auto-detect from email</option>
+          <option value="yahoo">Yahoo Mail</option>
+          <option value="gmail">Gmail</option>
+          <option value="outlook">Outlook / Hotmail / Live</option>
+          <option value="custom">Custom IMAP</option>
+        </select>
+        <label for="yahoo-email">Email address</label>
+        <input id="yahoo-email" type="email" placeholder="you@gmail.com">
+        <label for="yahoo-pass">App password</label>
+        <input id="yahoo-pass" type="password" placeholder="paste app-specific password">
+        <div id="custom-imap-fields" class="hidden" style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+          <div>
+            <label for="imap-host">IMAP host</label>
+            <input id="imap-host" type="text" placeholder="imap.example.com">
+          </div>
+          <div>
+            <label for="imap-port">Port</label>
+            <input id="imap-port" type="number" value="993" min="1" max="65535">
+          </div>
+        </div>
+        <div class="hint" id="provider-hint">Use an app-specific password (never your main password).</div>
+        <button onclick="saveYahoo()" class="btn-primary" id="yahoo-save-btn">Save &amp; test connection</button>
+        <div id="yahoo-test-result"></div>
+      </div>
+
+      <div class="setup-step">
+        <h3>2. Gig filters</h3>
+        <label for="rule-minpay">Minimum pay ($)</label>
+        <input id="rule-minpay" type="number" value="50" min="0">
+        <label for="rule-maxdist">Maximum distance (miles)</label>
+        <input id="rule-maxdist" type="number" value="100" min="0">
+        <label for="rule-homezip">Your home ZIP code</label>
+        <input id="rule-homezip" type="text" placeholder="60601" maxlength="10">
+        <label for="rule-minscore">Alert threshold (score 0–100)</label>
+        <input id="rule-minscore" type="number" value="60" min="0" max="100">
+        <button onclick="saveRules()" class="btn-primary">Save rules</button>
+      </div>
+
+      <div class="setup-step">
+        <h3>3. Notifications (optional)</h3>
+        <label for="alert-ntfy">ntfy.sh topic (free, no account)</label>
+        <input id="alert-ntfy" type="text" placeholder="my-fn-alerts">
+        <div class="hint">Install <a class="link" href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a> on your phone, subscribe to this topic, done.</div>
+        <button onclick="saveAlerts()" class="btn-primary">Save alerts</button>
+        <button onclick="testAlerts()" style="margin-left:8px">Test alert</button>
+        <div id="alert-test-result"></div>
+      </div>
+
+      <div class="setup-step">
+        <h3>4. Gig log folder (optional)</h3>
+        <label for="obsidian-path">Markdown/Obsidian vault path</label>
+        <input id="obsidian-path" type="text" placeholder="Leave blank for default (data/gig-logs)">
+        <button onclick="saveObsidian()" class="btn-primary">Save path</button>
+      </div>
+
+      <div class="btn-row" style="justify-content:space-between;margin-top:20px">
+        <button onclick="ingestMocks()" id="mock-btn">Load test gigs (demo data)</button>
+        <button onclick="showDashboard()" class="btn-primary" id="to-dashboard-btn">Go to dashboard →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="dashboard-panel" class="hidden">
+
+    <div class="stats-row" id="stats-row">
+      <div class="stat"><div class="stat-num" id="stat-earnings" style="color:var(--green)">$0</div><div class="stat-label">Accepted earnings</div></div>
+      <div class="stat"><div class="stat-num" id="stat-accepted">0</div><div class="stat-label">Accepted</div></div>
+      <div class="stat"><div class="stat-num" id="stat-pending">0</div><div class="stat-label">Pending</div></div>
+      <div class="stat"><div class="stat-num" id="stat-today">0</div><div class="stat-label">Today (24h)</div></div>
+      <div class="stat"><div class="stat-num" id="stat-alerted">0</div><div class="stat-label">Alerted</div></div>
+      <div class="stat"><div class="stat-num" id="stat-avgpay">$0</div><div class="stat-label">Avg pay</div></div>
+    </div>
+
+    <div class="card" style="padding:12px 16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="btn-row" style="margin:0">
+          <button onclick="startPoller()" class="btn-green" id="start-btn">Start scanning</button>
+          <button onclick="stopPoller()" class="btn-red" id="stop-btn">Pause</button>
+          <button onclick="pollNow()" id="poll-btn">Scan now</button>
+          <button onclick="ingestMocks()" id="mock-btn-dash">Load demo gigs</button>
+        </div>
+        <button onclick="showSetup()" style="font-size:12px">Settings</button>
+      </div>
+      <div id="sys-overview" style="display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)">
+        <span id="ov-email">Email: checking...</span>
+        <span id="ov-fn">FN Safety: checking...</span>
+        <span id="ov-llm">Local LLM: checking...</span>
+        <button class="btn-sm" onclick="copyApiKey()" style="margin-left:auto">Copy Ingest Key</button>
+      </div>
+    </div>
+
+    <div class="tabs" style="overflow-x:auto">
+      <div class="tab active" data-tab="all" onclick="setTab('all')">All gigs</div>
+      <div class="tab" data-tab="pending" onclick="setTab('pending')">Pending</div>
+      <div class="tab" data-tab="accepted" onclick="setTab('accepted')">Accepted</div>
+      <div class="tab" data-tab="schedule" onclick="setTab('schedule')">Schedule</div>
+      <div class="tab" data-tab="filtered" onclick="setTab('filtered')">Filtered</div>
+      <div class="tab" data-tab="buyers" onclick="setTab('buyers')">Buyers</div>
+      <div class="tab" data-tab="log" onclick="setTab('log')">Activity log</div>
+    </div>
+
+    <div id="tab-content">
+      <div class="empty" id="gigs-empty">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:10px;opacity:.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><line x1="12" y1="12" x2="18" y2="6"/></svg>
+        <div style="margin-bottom:12px">No gigs yet. Load sample data or start scanning your inbox.</div>
+        <div class="btn-row" style="justify-content:center">
+          <button onclick="ingestMocks()" class="btn-primary">Load demo gigs</button>
+          <button onclick="startPoller()" class="btn-green">Start scanning</button>
+        </div>
+      </div>
+      <div id="gigs-list"></div>
+    </div>
+  </div>
+
+  <footer>FN Gig Radar — open source, runs locally, your data stays on your machine</footer>
+</div>
+
+<script>
+const API = '';
+let currentTab = 'all';
+let refreshTimer = null;
+
+// --- Helpers ---
+async function api(path, opts = {}) {
+  const r = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  return r.json();
+}
+
+function $(id) { return document.getElementById(id); }
+function show(el) { el.classList.remove('hidden'); }
+function hide(el) { el.classList.add('hidden'); }
+
+// --- Setup / Dashboard toggle ---
+async function checkSetup() {
+  const r = await api('/api/config/is-setup');
+  if (r.isSetup) showDashboard(); else showSetup();
+}
+
+function showSetup() { show($('setup-panel')); hide($('dashboard-panel')); loadConfig(); }
+function showDashboard() { hide($('setup-panel')); show($('dashboard-panel')); refreshAll(); startAutoRefresh(); }
+
+async function loadConfig() {
+  const cfg = await api('/api/config');
+  if (cfg.email_address || cfg.yahoo_email) $('yahoo-email').value = cfg.email_address || cfg.yahoo_email;
+  if (cfg.email_provider) $('email-provider').value = cfg.email_provider;
+  if (cfg.imap_host) $('imap-host').value = cfg.imap_host;
+  if (cfg.imap_port) $('imap-port').value = cfg.imap_port;
+  onProviderChange();
+  const rules = await api('/api/config/rules');
+  if (rules.min_pay) $('rule-minpay').value = rules.min_pay;
+  if (rules.max_distance_miles < 9999) $('rule-maxdist').value = rules.max_distance_miles;
+  if (rules.home_zip) $('rule-homezip').value = rules.home_zip;
+  if (rules.min_score_for_alert) $('rule-minscore').value = rules.min_score_for_alert;
+  if (cfg.alerts?.ntfy_topic) $('alert-ntfy').value = cfg.alerts.ntfy_topic;
+  if (cfg.obsidian_path) $('obsidian-path').value = cfg.obsidian_path;
+}
+
+function onProviderChange() {
+  const p = $('email-provider').value;
+  const custom = $('custom-imap-fields');
+  const hint = $('provider-hint');
+  if (p === 'custom') show(custom); else hide(custom);
+  const hints = {
+    yahoo: 'Generate at <a class="link" href="https://login.yahoo.com/myaccount/security/app-password" target="_blank" rel="noopener">Yahoo Account Security → App passwords</a>.',
+    gmail: 'Generate at <a class="link" href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">Google Account → App passwords</a> (requires 2FA).',
+    outlook: 'Requires 2FA enabled at <a class="link" href="https://account.microsoft.com/security" target="_blank" rel="noopener">Microsoft Account Security</a>.',
+    custom: 'Enter your IMAP server host and port (usually 993 for SSL/TLS).',
+    auto: 'Use an app-specific password (never your main password). Auto-detects Yahoo, Gmail, and Outlook.',
+  };
+  hint.innerHTML = hints[p] || hints.auto;
+}
+
+// --- Save handlers ---
+async function saveYahoo() {
+  const btn = $('yahoo-save-btn');
+  btn.innerHTML = '<span class="spinner"></span> Testing...';
+  btn.disabled = true;
+  const r = await api('/api/config/email', {
+    method: 'POST',
+    body: {
+      email: $('yahoo-email').value,
+      app_password: $('yahoo-pass').value,
+      provider: $('email-provider').value,
+      imap_host: $('imap-host').value,
+      imap_port: $('imap-port').value,
+    },
+  });
+  btn.innerHTML = 'Save & test connection';
+  btn.disabled = false;
+  const el = $('yahoo-test-result');
+  if (r.test?.success) {
+    el.className = 'test-result test-ok';
+    el.textContent = `Connected. ${r.test.totalMessages} messages, ${r.test.unseenMessages} unread.`;
+  } else {
+    el.className = 'test-result test-err';
+    el.textContent = `Connection failed: ${r.test?.error || r.error || 'unknown'}`;
+  }
+}
+
+async function saveRules() {
+  await api('/api/config/rules', {
+    method: 'POST',
+    body: {
+      min_pay: parseInt($('rule-minpay').value) || 0,
+      max_distance_miles: parseInt($('rule-maxdist').value) || 9999,
+      home_zip: $('rule-homezip').value.trim(),
+      min_score_for_alert: parseInt($('rule-minscore').value) || 60,
+    },
+  });
+}
+
+async function saveAlerts() {
+  await api('/api/config/alerts', {
+    method: 'POST',
+    body: { ntfy_topic: $('alert-ntfy').value.trim() },
+  });
+}
+
+async function saveObsidian() {
+  await api('/api/config/obsidian', {
+    method: 'POST',
+    body: { path: $('obsidian-path').value.trim() || null },
+  });
+}
+
+async function testAlerts() {
+  const r = await api('/api/alerts/test', { method: 'POST' });
+  const el = $('alert-test-result');
+  const ok = r.some?.(a => a.success);
+  el.className = `test-result ${ok ? 'test-ok' : 'test-err'}`;
+  el.textContent = ok ? 'Test alert sent.' : 'Alert failed — check config.';
+}
+
+// --- Poller controls ---
+async function startPoller() { await api('/api/poller/start', { method: 'POST', body: {} }); refreshStatus(); }
+async function stopPoller() { await api('/api/poller/stop', { method: 'POST' }); refreshStatus(); }
+async function pollNow() {
+  $('poll-btn').innerHTML = '<span class="spinner"></span>';
+  await api('/api/poller/poll-now', { method: 'POST' });
+  $('poll-btn').textContent = 'Scan now';
+  refreshAll();
+}
+
+// --- Mock data ---
+async function ingestMocks() {
+  const btn = $('mock-btn-dash') || $('mock-btn');
+  if (btn) btn.innerHTML = '<span class="spinner"></span> Loading...';
+  await api('/api/mock/ingest', { method: 'POST' });
+  if (btn) btn.textContent = 'Load demo gigs';
+  refreshAll();
+}
+
+// --- Tabs ---
+function setTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+  refreshContent();
+}
+
+// --- Refresh ---
+async function refreshAll() {
+  await Promise.all([refreshStatus(), refreshContent()]);
+}
+
+let lastPollTs = null;
+
+async function refreshStatus() {
+  const s = await api('/api/status');
+  // Stats
+  const g = s.gigs || {};
+  const e = s.earnings || {};
+  $('stat-earnings').textContent = e.accepted_earnings ? `$${Math.round(e.accepted_earnings)}` : '$0';
+  $('stat-accepted').textContent = e.accepted_count || 0;
+  $('stat-pending').textContent = e.pending_count || 0;
+  $('stat-today').textContent = s.todayGigs || 0;
+  $('stat-alerted').textContent = g.alerted || 0;
+  $('stat-avgpay').textContent = g.avg_pay ? `$${Math.round(g.avg_pay)}` : '$0';
+  lastPollTs = s.poller?.lastPollTime ? new Date(s.poller.lastPollTime).getTime() : null;
+  // Poller indicator
+  const dot = $('poller-dot');
+  const label = $('poller-label');
+  if (s.poller?.running) {
+    dot.className = 'dot dot-green';
+    label.textContent = 'Scanning';
+  } else if (s.configured) {
+    dot.className = 'dot dot-amber';
+    label.textContent = 'Paused';
+  } else {
+    dot.className = 'dot dot-gray';
+    label.textContent = 'Not configured';
+  }
+
+  // Overview strip
+  const lastPoll = (s.recentPolls || [])[0];
+  $('ov-email').innerHTML = s.configured
+    ? `<strong style="color:var(--green)">Email Connected</strong>${lastPoll ? ` (${lastPoll.emails_found} scanned, ${lastPoll.new_gigs} new)` : ''}`
+    : 'Email: Not configured';
+  try {
+    const [fn, llm] = await Promise.all([api('/api/fn/status'), api('/api/llm/status')]);
+    $('ov-fn').innerHTML = fn.circuitOpen
+      ? `<strong style="color:var(--red)">Breaker Tripped</strong> (<a class="link" href="#" onclick="resetBreaker();return false">Reset</a>)`
+      : `FN Safety: <strong>${fn.safeMode ? 'Safe Mode (Dry-Run)' : 'Live'}</strong> (${fn.dailyActions}/${fn.maxDailyActions}/day)`;
+    $('ov-llm').textContent = llm.config?.enabled
+      ? `Local LLM: ${llm.ollama?.available ? llm.config.model : 'Ollama offline'}`
+      : 'Local LLM: Off (0-token mode)';
+  } catch {}
+}
+
+async function resetBreaker() {
+  await api('/api/fn/reset-breaker', { method: 'POST', body: {} });
+  refreshStatus();
+}
+
+async function copyApiKey() {
+  const r = await api('/api/config/api-key');
+  if (r.apiKey && navigator.clipboard) {
+    await navigator.clipboard.writeText(r.apiKey);
+    alert('Webhook API key copied to clipboard.');
+  } else if (r.apiKey) {
+    prompt('Copy your Webhook API key:', r.apiKey);
+  }
+}
+
+async function refreshContent() {
+  if (currentTab === 'buyers') return refreshBuyers();
+  if (currentTab === 'log') return refreshLogs();
+
+  let gigs = [];
+  if (currentTab === 'schedule') {
+    const r = await api('/api/schedule');
+    gigs = r.gigs || [];
+  } else {
+    const filter = currentTab === 'pending' ? 'matched' : currentTab === 'filtered' ? 'filtered' : null;
+    const r = await api(`/api/gigs?limit=100&filter=${filter || ''}`);
+    gigs = r.gigs || [];
+    if (currentTab === 'pending') gigs = gigs.filter(g => g.status === 'new');
+    if (currentTab === 'accepted') gigs = gigs.filter(g => g.status === 'accepted');
+  }
+  const list = $('gigs-list');
+  const empty = $('gigs-empty');
+
+  if (!gigs.length) {
+    list.innerHTML = '';
+    show(empty);
+    return;
+  }
+  hide(empty);
+
+  list.innerHTML = gigs.map(g => {
+    const scoreColor = g.score >= 75 ? 'var(--green)' : g.score >= 50 ? 'var(--amber)' : 'var(--red)';
+    const filterBadge = g.filter_result === 'pass'
+      ? '<span class="badge badge-pass">Match</span>'
+      : `<span class="badge badge-fail">Filtered</span>`;
+    return `
+      <div class="gig-card">
+        <div class="gig-header">
+          <div>
+            <div class="gig-title">${esc(g.title || 'Work Order ' + g.work_order_id)}</div>
+            <div style="margin-top:4px">${filterBadge}
+              ${g.status === 'new' ? '<span class="badge badge-new">New</span>' : ''}
+              ${g.filter_reason ? `<span style="font-size:11px;color:var(--muted);margin-left:6px">${esc(g.filter_reason)}</span>` : ''}
+            </div>
+          </div>
+          <div class="gig-score" style="color:${scoreColor}">${g.score}</div>
+        </div>
+        <div class="gig-details">
+          <div>Pay: <span>$${g.pay_amount || '?'} ${g.pay_type || ''}</span></div>
+          <div>Location: <span>${esc(g.location_city || '?')}, ${g.location_state || '?'} ${g.location_zip || ''}</span></div>
+          <div>Buyer: <span>${esc(g.buyer_name || 'Unknown')}</span></div>
+          <div>Schedule: <span>${g.schedule_date || '?'} ${g.schedule_time || ''}</span></div>
+        </div>
+        ${g.work_order_url ? `<div style="margin-top:8px"><a class="link" href="${g.work_order_url}" target="_blank" rel="noopener">Open on Field Nation →</a></div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+async function refreshBuyers() {
+  const buyers = await api('/api/buyers');
+  const list = $('gigs-list');
+  const empty = $('gigs-empty');
+  if (!buyers?.length) { list.innerHTML = ''; show(empty); return; }
+  hide(empty);
+  list.innerHTML = buyers.map(b => `
+    <div class="gig-card">
+      <div class="gig-header">
+        <div class="gig-title">${esc(b.name)}</div>
+        <div style="font-size:13px;color:var(--muted)">${b.gig_count} gigs</div>
+      </div>
+      <div class="gig-details">
+        <div>Avg pay: <span>$${Math.round(b.avg_pay)}</span></div>
+        <div>Priority: <span>${b.priority}</span></div>
+      </div>
+      ${b.notes ? `<div style="margin-top:6px;font-size:13px;color:var(--muted)">${esc(b.notes)}</div>` : ''}
+    </div>`).join('');
+}
+
+async function refreshLogs() {
+  const r = await api('/api/logs');
+  const list = $('gigs-list');
+  hide($('gigs-empty'));
+  const polls = r.polls || [];
+  if (!polls.length) { list.innerHTML = '<div class="empty">No poll activity yet.</div>'; return; }
+  list.innerHTML = `<div class="card"><h3>Recent poll activity</h3>
+    <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:8px">
+      <tr style="color:var(--muted)"><th style="text-align:left;padding:4px 8px">Time</th><th>Emails</th><th>New gigs</th><th>Errors</th></tr>
+      ${polls.map(p => `<tr>
+        <td style="padding:4px 8px">${p.polled_at}</td>
+        <td style="text-align:center">${p.emails_found}</td>
+        <td style="text-align:center">${p.new_gigs}</td>
+        <td style="padding:4px 8px;color:${p.errors ? 'var(--red)' : 'var(--muted)'}">${p.errors || '—'}</td>
+      </tr>`).join('')}
+    </table>
+    <div style="margin-top:12px;font-size:12px;color:var(--muted)">Log folder: ${r.logStats?.path || 'default'} (${r.logStats?.total || 0} files)</div>
+  </div>`;
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+
+function timeAgo(iso) {
+  if (!iso) return '';
+  const diff = Math.max(0, Math.floor((Date.now() - new Date(iso.replace(' ', 'T') + (iso.includes('Z') ? '' : 'Z')).getTime()) / 1000));
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+async function acceptGig(woId) {
+  await api(`/api/gigs/${encodeURIComponent(woId)}/accept`, { method: 'POST' });
+  refreshAll();
+}
+
+async function rejectGig(woId) {
+  await api(`/api/gigs/${encodeURIComponent(woId)}/reject`, { method: 'POST' });
+  refreshAll();
+}
+
+function toggleNote(woId) {
+  const box = $('note-box-' + woId);
+  if (box) box.classList.toggle('hidden');
+}
+
+async function saveNote(buyerName, woId) {
+  const txt = $('note-text-' + woId)?.value || '';
+  await api(`/api/buyers/${encodeURIComponent(buyerName)}/notes`, {
+    method: 'POST',
+    body: { notes: txt, priority: 'normal' },
+  });
+  toggleNote(woId);
+}
+
+const THEMES = ['auto', 'light', 'dark'];
+function applyTheme(t) {
+  if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  const btn = $('theme-btn');
+  if (btn) btn.textContent = 'Theme: ' + t[0].toUpperCase() + t.slice(1);
+}
+function cycleTheme() {
+  const cur = localStorage.getItem('fn_theme') || 'auto';
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+  localStorage.setItem('fn_theme', next);
+  applyTheme(next);
+}
+
+function startAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshAll, 10000);
+}
+
+setInterval(() => {
+  const el = $('last-scan-label');
+  if (el && lastPollTs) {
+    const sec = Math.max(0, Math.floor((Date.now() - lastPollTs) / 1000));
+    el.textContent = `Last scan: ${sec}s ago`;
+  }
+}, 1000);
+
+setInterval(async () => {
+  const banner = $('offline-banner');
+  try {
+    const res = await fetch('/api/health');
+    if (res.ok) hide(banner); else show(banner);
+  } catch {
+    show(banner);
+  }
+}, 5000);
+
+// --- Boot ---
+applyTheme(localStorage.getItem('fn_theme') || 'auto');
+checkSetup();
+</script>
+</body>
+</html>
